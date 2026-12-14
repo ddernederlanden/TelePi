@@ -3,6 +3,9 @@
 ## Project Structure & Module Organization
 `src/` contains the runtime code. The main entrypoints remain `src/index.ts`, `src/cli.ts`, and `src/bot.ts`, while larger subsystems now live in focused subdirectories: `src/bot/` holds Telegram transport/rendering/state/prompt helpers plus grouped command handlers under `src/bot/commands/`, and `src/install/` holds installed-mode config, extension, launchd, and shared install helpers. Core session/model/voice logic still lives in top-level modules such as `src/pi-session.ts`, `src/model-scope.ts`, `src/tree.ts`, and `src/voice.ts`. `test/` mirrors that structure: top-level integration suites such as `test/bot.test.ts`, `test/install.test.ts`, and `test/pi-session.test.ts` are backed by focused unit suites under `test/bot/`. Integration assets live beside the app: `extensions/telepi-handoff.ts` for Pi CLI hand-off, `launchd/com.telepi.plist` for macOS service setup, and `Dockerfile` plus `docker-compose.yml` for containerized runs.
 
+## Package Manager Note (this fork)
+This deployment installs and runs TelePi with **pnpm**, not npm: use `pnpm install`, `pnpm run build`, `pnpm test`, `pnpm start`. `pnpm-lock.yaml` and `pnpm-workspace.yaml` are committed for this reason; the npm commands below still work, but pnpm is the source of truth here. The systemd user service (`telepi.service`) runs the built `dist/cli.js` from this repo, and `~/.local/bin/telepi` symlinks to it, so rebuild here and restart the service to deploy.
+
 ## Build, Test, and Development Commands
 Use `npm install` to install dependencies. `npm run dev` starts TelePi with `tsx` against `src/index.ts` for local development. `npm run build` compiles TypeScript into `dist/`. `npm start` runs the built app from `dist/index.js`. `npm test` runs the Vitest suite once, and `npm run test:coverage` enforces coverage thresholds. For Docker, use `docker compose up --build` after creating `.env`.
 
