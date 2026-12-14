@@ -2071,6 +2071,39 @@ describe("createBot", () => {
 		await pending;
 	});
 
+	it("prefixes handback commands with PI_CODING_AGENT_DIR when the agent dir is relocated", async () => {
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = "/relocated/agent";
+		try {
+			const ok = setupBot();
+			await ok.bot.handleUpdate(
+				createTestUpdate({ message: { text: "/handback" } }),
+			);
+			const text = ok.api.sendMessage.mock.calls[0]?.[1];
+			expect(text).toContain(
+				"PI_CODING_AGENT_DIR='/relocated/agent' pi --session '/tmp/test.jsonl'",
+			);
+			expect(text).toContain(
+				"PI_CODING_AGENT_DIR='/relocated/agent' pi -c",
+			);
+
+			delete process.env.PI_CODING_AGENT_DIR;
+			const plain = setupBot();
+			await plain.bot.handleUpdate(
+				createTestUpdate({ message: { text: "/handback" } }),
+			);
+			const plainText = plain.api.sendMessage.mock.calls[0]?.[1];
+			expect(plainText).toContain("&amp;&amp; pi --session '/tmp/test.jsonl'");
+			expect(plainText).not.toContain("PI_CODING_AGENT_DIR");
+		} finally {
+			if (previous === undefined) {
+				delete process.env.PI_CODING_AGENT_DIR;
+			} else {
+				process.env.PI_CODING_AGENT_DIR = previous;
+			}
+		}
+	});
+
 	it("searches all model names and filters by provider", async () => {
 		const { bot, api, pi } = setupBot();
 		await bot.handleUpdate(createTestUpdate({ message: { text: "/model provider:OPENAI GPT-4" } }));

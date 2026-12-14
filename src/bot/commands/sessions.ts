@@ -1,4 +1,10 @@
-import type { SlashCommandInfo } from "@earendil-works/pi-coding-agent";
+import {
+	CONFIG_DIR_NAME,
+	getAgentDir,
+	type SlashCommandInfo,
+} from "@earendil-works/pi-coding-agent";
+import { homedir } from "node:os";
+import path from "node:path";
 import type { Context } from "grammy";
 
 import { escapeHTML } from "../../format.js";
@@ -349,8 +355,17 @@ export function createSessionCommandHandlers(deps: {
 
 			const shellEscape = (s: string): string =>
 				"'" + s.replace(/'/g, "'\\''") + "'";
-			const piCommand = `cd ${shellEscape(workspace)} && pi --session ${shellEscape(sessionFile)}`;
-			const piContinueCommand = `cd ${shellEscape(workspace)} && pi -c`;
+			// When the agent dir was relocated (e.g. PI_CODING_AGENT_DIR pointing at an
+			// Unsloth --persist dir), the CLI needs the same override to find the
+			// session's provider/model config; bare pi would look in ~/.pi/agent.
+			const agentDir = getAgentDir();
+			const defaultAgentDir = path.join(homedir(), CONFIG_DIR_NAME, "agent");
+			const agentDirPrefix =
+				agentDir === defaultAgentDir
+					? ""
+					: `PI_CODING_AGENT_DIR=${shellEscape(agentDir)} `;
+			const piCommand = `cd ${shellEscape(workspace)} && ${agentDirPrefix}pi --session ${shellEscape(sessionFile)}`;
+			const piContinueCommand = `cd ${shellEscape(workspace)} && ${agentDirPrefix}pi -c`;
 
 			let copiedToClipboard = false;
 			try {
